@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Mudanza BSAS 2026</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #1a1a1a; font-size: 14px; }
+
+  /* ── HEADER ── */
+  .header { background: #1a1a1a; color: white; padding: 12px 14px 10px; }
+  .header-top { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .header h1 { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; }
+  .header-sub { font-size: 11px; color: #777; margin-top: 1px; }
+  .progress-summary { font-size: 11px; color: #888; white-space: nowrap; }
+  .progress-summary span { color: #fff; font-weight: 600; }
+  .header-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding-top: 7px; border-top: 1px solid #2e2e2e; }
+  .sync-status { font-size: 10px; color: #666; }
+  .share-btn { font-size: 10px; background: #2e2e2e; color: #ccc; border: none; border-radius: 6px; padding: 4px 9px; cursor: pointer; transition: all 0.12s; white-space: nowrap; }
+  .share-btn:hover { background: #3a3a3a; color: #fff; }
+  .share-btn.copied { background: #14532d; color: #86efac; }
+
+  /* ── CAT FILTERS ── */
+  .cat-filters { background: #fff; border-bottom: 1px solid #e8e8e8; padding: 8px 14px; display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .filter-label { font-size: 10px; color: #bbb; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-right: 2px; flex-shrink: 0; }
+  .cat-pill { display: flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1.5px solid #e8e8e8; background: #fafafa; color: #666; user-select: none; transition: all 0.12s; white-space: nowrap; }
+  .cat-pill .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .cat-pill:hover { border-color: #ccc; background: #f0f0f0; }
+  .cat-pill.active { border-color: var(--cc); background: var(--cb); color: var(--cd); }
+  .cat-pill .cnt { font-size: 10px; opacity: 0.55; }
+
+  /* ── MONTH TABS ── */
+  .month-nav { background: #fff; border-bottom: 2px solid #e8e8e8; padding: 0 14px; display: flex; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .month-nav::-webkit-scrollbar { display: none; }
+  .month-tab { padding: 10px 13px; font-size: 13px; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; white-space: nowrap; color: #999; transition: all 0.12s; display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .month-tab:hover { color: #444; }
+  .month-tab.active { color: #1a1a1a; border-bottom-color: #1a1a1a; font-weight: 700; }
+  .month-tab .tc { font-size: 10px; background: #f0f0f0; color: #999; padding: 1px 5px; border-radius: 10px; }
+  .month-tab.active .tc { background: #1a1a1a; color: #fff; }
+  .month-tab .tc.complete { background: #dcfce7; color: #16a34a; }
+  .month-tab.active .tc.complete { background: #22c55e; color: #fff; }
+  .month-tab .tc.overdue { background: #fef2f2; color: #ef4444; font-weight: 700; }
+  .month-tab.active .tc.overdue { background: #ef4444; color: #fff; }
+
+  /* ── CONTENT ── */
+  .content { padding: 14px 14px 100px; }
+  .month-header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 5px; flex-wrap: wrap; }
+  .month-title { font-size: 17px; font-weight: 700; }
+  .month-milestone { font-size: 11px; color: #aaa; }
+  .prog-wrap { height: 3px; background: #ebebeb; border-radius: 2px; margin: 7px 0 3px; }
+  .prog-fill { height: 100%; border-radius: 2px; background: #22c55e; transition: width 0.3s; }
+  .prog-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .prog-text { font-size: 11px; color: #bbb; }
+  .add-top-btn { font-size: 12px; font-weight: 700; color: #fff; background: #1a1a1a; border: none; border-radius: 7px; padding: 5px 11px; cursor: pointer; font-family: inherit; letter-spacing: -0.2px; transition: background 0.12s; }
+  .add-top-btn:hover { background: #333; }
+
+  /* ── OWNER FILTER ── */
+  .owner-filter { background: #fafafa; border-bottom: 1px solid #e8e8e8; padding: 7px 14px; display: flex; align-items: center; gap: 6px; }
+  .owner-label { font-size: 10px; color: #bbb; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; flex-shrink: 0; }
+  .owner-btn { padding: 4px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid #e8e8e8; background: #fff; color: #888; transition: all 0.12s; font-family: inherit; }
+  .owner-btn:hover { border-color: #ccc; color: #444; }
+  .owner-btn.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+
+  .cat-view-hdr { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .cat-view-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .cat-view-title { font-size: 17px; font-weight: 700; }
+  .back-btn { font-size: 11px; color: #999; cursor: pointer; margin-left: auto; padding: 4px 10px; border: 1px solid #e0e0e0; border-radius: 6px; background: #fff; white-space: nowrap; }
+  .back-btn:hover { background: #f5f5f5; }
+  .grp + .grp { margin-top: 14px; }
+  .grp-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; color: #ccc; margin-bottom: 6px; padding-bottom: 5px; border-bottom: 1px solid #f0f0f0; }
+
+  /* ── TASK ROW — mobile first (block = guaranteed stacking) ── */
+  .task-wrap { margin-bottom: 4px; }
+  .task-wrap .task-row { border-radius: 9px 9px 0 0; }
+  .task-wrap .task-row.solo { border-radius: 9px; }
+
+  .task-row {
+    display: block;
+    padding: 10px 10px 8px; background: #fff;
+    border-radius: 9px; border: 1px solid #f0f0f0;
+    transition: background 0.1s;
+  }
+  .task-row:hover { background: #fafafa; }
+  .task-row.done { opacity: 0.38; }
+  .task-row.done .task-text { text-decoration: line-through; color: #bbb; }
+
+  .task-main { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 7px; }
+  .task-meta { display: flex; align-items: center; gap: 6px; padding-left: 26px; flex-wrap: wrap; }
+
+  .chk { width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid #d0d0d0; flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.12s; background: #fff; margin-top: 2px; }
+  .task-row.done .chk { background: #22c55e; border-color: #22c55e; }
+  .task-row.done .chk::after { content: '✓'; color: #fff; font-size: 10px; font-weight: 700; }
+
+  .task-text { flex: 1; font-size: 14px; line-height: 1.45; cursor: pointer; min-width: 0; }
+
+  .note-btn { width: 24px; height: 24px; border-radius: 5px; border: 1.5px solid #e8e8e8; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #ccc; flex-shrink: 0; transition: all 0.12s; padding: 0; margin-top: 1px; }
+  .note-btn:hover { border-color: #bbb; color: #888; background: #f5f5f5; }
+  .note-btn.has-note { border-color: #EC4899; color: #EC4899; background: #fdf2f8; }
+
+  .del-btn { width: 20px; height: 20px; border-radius: 4px; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #ddd; flex-shrink: 0; font-size: 14px; padding: 0; margin-top: 2px; line-height: 1; transition: color 0.12s; }
+  .del-btn:hover { color: #ef4444; }
+
+  .meta-select {
+    font-size: 11px; color: #888; border: 1px solid transparent; border-radius: 5px;
+    padding: 3px 18px 3px 6px; background: transparent;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' stroke='%23bbb' stroke-width='1.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 5px center;
+    -webkit-appearance: none; appearance: none;
+    outline: none; cursor: pointer; font-family: inherit; min-width: 60px; max-width: 85px;
+  }
+  .meta-select.empty { color: #ccc; }
+  .meta-select:hover { border-color: #e0e0e0; background-color: #fafafa; }
+  .meta-select:focus { border-color: #bbb; background-color: #fff; color: #333; }
+
+  .meta-input { font-size: 11px; color: #888; border: 1px solid transparent; border-radius: 5px; padding: 3px 6px; background: transparent; outline: none; width: 76px; font-family: inherit; transition: all 0.12s; min-width: 0; }
+  .meta-input::placeholder { color: #d0d0d0; }
+  .meta-input:hover { border-color: #e0e0e0; background: #fafafa; }
+  .meta-input:focus { border-color: #bbb; background: #fff; color: #333; }
+  .meta-sep { color: #e8e8e8; font-size: 10px; }
+
+  .cat-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px; flex-shrink: 0; white-space: nowrap; cursor: pointer; }
+  .cat-badge:hover { opacity: 0.75; }
+  .empty-state { color: #ccc; font-size: 13px; padding: 24px 0; text-align: center; }
+
+  .note-row { display: none; background: #fefefe; border: 1px solid #f0f0f0; border-top: 1px solid #f5f5f5; border-radius: 0 0 9px 9px; padding: 6px 10px 8px 10px; }
+  .note-row textarea { width: 100%; font-size: 12px; color: #444; border: 1px solid #ececec; border-radius: 5px; padding: 5px 8px; resize: none; font-family: inherit; outline: none; min-height: 52px; background: #fff; line-height: 1.5; }
+  .note-row textarea:focus { border-color: #ccc; }
+
+  /* ── ADD TASK BUTTON ── */
+  .add-task-btn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; background: #fff; border: 1.5px dashed #e0e0e0; border-radius: 9px; cursor: pointer; color: #bbb; font-size: 13px; font-weight: 500; transition: all 0.14s; margin-top: 6px; font-family: inherit; }
+  .add-task-btn:hover { border-color: #bbb; color: #666; background: #fafafa; }
+  .add-task-btn .plus-icon { width: 20px; height: 20px; border-radius: 50%; background: #f0f0f0; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 400; color: #aaa; flex-shrink: 0; line-height: 1; transition: all 0.14s; }
+  .add-task-btn:hover .plus-icon { background: #1a1a1a; color: #fff; }
+
+  /* ── MODAL ── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; display: flex; align-items: flex-end; justify-content: center; }
+  .modal-sheet { background: #fff; border-radius: 18px 18px 0 0; padding: 20px 18px 36px; width: 100%; max-width: 560px; animation: slideUp 0.22s ease; }
+  @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-drag { width: 36px; height: 4px; background: #e0e0e0; border-radius: 2px; margin: 0 auto 18px; }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+  .modal-field { margin-bottom: 12px; }
+  .modal-label { font-size: 10px; font-weight: 700; color: #aaa; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 5px; display: block; }
+  .modal-input { width: 100%; font-size: 15px; border: 1.5px solid #e8e8e8; border-radius: 10px; padding: 10px 12px; outline: none; font-family: inherit; color: #1a1a1a; background: #fff; transition: border-color 0.12s; }
+  .modal-input:focus { border-color: #1a1a1a; }
+  .modal-input::placeholder { color: #ccc; }
+  .modal-select-full {
+    width: 100%; font-size: 15px; border: 1.5px solid #e8e8e8; border-radius: 10px;
+    padding: 10px 36px 10px 12px; outline: none; font-family: inherit; color: #1a1a1a;
+    -webkit-appearance: none; appearance: none; background: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23aaa' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center;
+    transition: border-color 0.12s; cursor: pointer;
+  }
+  .modal-select-full:focus { border-color: #1a1a1a; }
+  .modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 18px; }
+  .btn-cancel { background: #f0f0f0; color: #666; border: none; border-radius: 10px; padding: 13px 18px; font-size: 14px; cursor: pointer; font-family: inherit; font-weight: 600; }
+  .btn-add { flex: 1; background: #1a1a1a; color: #fff; border: none; border-radius: 10px; padding: 13px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .btn-add:active { background: #333; }
+
+  /* ── DESKTOP ── */
+  @media (min-width: 600px) {
+    .header { padding: 14px 22px 12px; }
+    .header h1 { font-size: 16px; }
+    .cat-filters { padding: 9px 22px; }
+    .month-nav { padding: 0 22px; }
+    .content { padding: 18px 22px 80px; }
+    .task-row { display: flex; flex-direction: row; align-items: center; gap: 8px; padding: 7px 10px; min-height: 40px; }
+    .task-main { flex: 1; align-items: center; margin-bottom: 0; }
+    .task-meta { padding-left: 0; flex-wrap: nowrap; }
+    .note-row { padding: 6px 10px 8px 44px; }
+    .chk { margin-top: 0; }
+    .task-text { font-size: 13px; }
+    .modal-overlay { align-items: center; }
+    .modal-sheet { border-radius: 18px; max-width: 460px; padding-bottom: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <h1>Mudanza Buenos Aires 2026</h1>
+      <div class="header-sub">Mayo → Octubre</div>
+    </div>
+    <div class="progress-summary"><span id="done-count">0</span> / <span id="total-count">0</span> completados</div>
+  </div>
+  <div class="header-bottom">
+    <span class="sync-status" id="sync-status">⟳ Conectando…</span>
+    <button class="share-btn" id="share-btn" onclick="copyShareUrl()">🔗 Copiar link</button>
+  </div>
+</div>
+
+<div class="cat-filters">
+  <span class="filter-label">Cat.</span>
+  <div class="cat-pill" id="pill-casa-il"         style="--cc:#B45309;--cb:#fef3c7;--cd:#78350f" onclick="filterCat('casa-il')">        <div class="dot" style="background:#B45309"></div>Casa Israel<span class="cnt" id="cnt-casa-il"></span></div>
+  <div class="cat-pill" id="pill-buro-il"         style="--cc:#F59E0B;--cb:#fffbeb;--cd:#92400e" onclick="filterCat('buro-il')">        <div class="dot" style="background:#F59E0B"></div>Buro IL<span class="cnt" id="cnt-buro-il"></span></div>
+  <div class="cat-pill" id="pill-mudanza"         style="--cc:#0EA5E9;--cb:#f0f9ff;--cd:#0c4a6e" onclick="filterCat('mudanza')">        <div class="dot" style="background:#0EA5E9"></div>Mudanza<span class="cnt" id="cnt-mudanza"></span></div>
+  <div class="cat-pill" id="pill-dinero"          style="--cc:#10B981;--cb:#ecfdf5;--cd:#064e3b" onclick="filterCat('dinero')">          <div class="dot" style="background:#10B981"></div>Dinero<span class="cnt" id="cnt-dinero"></span></div>
+  <div class="cat-pill" id="pill-auto"            style="--cc:#64748B;--cb:#f8fafc;--cd:#1e293b" onclick="filterCat('auto')">            <div class="dot" style="background:#64748B"></div>Auto<span class="cnt" id="cnt-auto"></span></div>
+  <div class="cat-pill" id="pill-buro-arg"        style="--cc:#3B82F6;--cb:#eff6ff;--cd:#1e3a8a" onclick="filterCat('buro-arg')">       <div class="dot" style="background:#3B82F6"></div>Buro ARG<span class="cnt" id="cnt-buro-arg"></span></div>
+  <div class="cat-pill" id="pill-trab-il-ophir"   style="--cc:#8B5CF6;--cb:#f5f3ff;--cd:#4c1d95" onclick="filterCat('trab-il-ophir')">  <div class="dot" style="background:#8B5CF6"></div>Trabajo IL Ophir<span class="cnt" id="cnt-trab-il-ophir"></span></div>
+  <div class="cat-pill" id="pill-trab-il-sebi"    style="--cc:#EF4444;--cb:#fef2f2;--cd:#7f1d1d" onclick="filterCat('trab-il-sebi')">   <div class="dot" style="background:#EF4444"></div>Trabajo IL Sebi<span class="cnt" id="cnt-trab-il-sebi"></span></div>
+  <div class="cat-pill" id="pill-trab-arg-sebi"   style="--cc:#0D9488;--cb:#f0fdfa;--cd:#134e4a" onclick="filterCat('trab-arg-sebi')">  <div class="dot" style="background:#0D9488"></div>Trabajo ARG Sebi<span class="cnt" id="cnt-trab-arg-sebi"></span></div>
+  <div class="cat-pill" id="pill-ninos"           style="--cc:#EC4899;--cb:#fdf2f8;--cd:#831843" onclick="filterCat('ninos')">           <div class="dot" style="background:#EC4899"></div>Preparación niños<span class="cnt" id="cnt-ninos"></span></div>
+</div>
+
+<div class="owner-filter">
+  <span class="owner-label">Ver</span>
+  <button class="owner-btn active" id="ob-all"   onclick="filterOwner(null)">Todos</button>
+  <button class="owner-btn"        id="ob-sebi"  onclick="filterOwner('Sebi')">Sebi</button>
+  <button class="owner-btn"        id="ob-ophir" onclick="filterOwner('Ophir')">Ophir</button>
+</div>
+
+<div class="month-nav">
+  <div class="month-tab active" id="tab-mayo"       onclick="showMonth('mayo')">Mayo<span class="tc" id="tc-mayo"></span></div>
+  <div class="month-tab"        id="tab-junio"      onclick="showMonth('junio')">Junio<span class="tc" id="tc-junio"></span></div>
+  <div class="month-tab"        id="tab-julio"      onclick="showMonth('julio')">Julio<span class="tc" id="tc-julio"></span></div>
+  <div class="month-tab"        id="tab-agosto"     onclick="showMonth('agosto')">Agosto<span class="tc" id="tc-agosto"></span></div>
+  <div class="month-tab"        id="tab-septiembre" onclick="showMonth('septiembre')">Sep<span class="tc" id="tc-septiembre"></span></div>
+  <div class="month-tab"        id="tab-octubre"    onclick="showMonth('octubre')">Oct<span class="tc" id="tc-octubre"></span></div>
+</div>
+
+<div class="content" id="content"></div>
+
+<script>
+const CAT = {
+  'casa-il':       { label: 'Casa Israel',      color: '#B45309', bg: '#fef3c7', dark: '#78350f' },
+  'buro-il':       { label: 'Buro IL',          color: '#F59E0B', bg: '#fffbeb', dark: '#92400e' },
+  'mudanza':       { label: 'Mudanza',          color: '#0EA5E9', bg: '#f0f9ff', dark: '#0c4a6e' },
+  'dinero':        { label: 'Dinero',           color: '#10B981', bg: '#ecfdf5', dark: '#064e3b' },
+  'auto':          { label: 'Auto',             color: '#64748B', bg: '#f8fafc', dark: '#1e293b' },
+  'buro-arg':      { label: 'Buro ARG',         color: '#3B82F6', bg: '#eff6ff', dark: '#1e3a8a' },
+  'trab-il-ophir': { label: 'Trabajo IL Ophir', color: '#8B5CF6', bg: '#f5f3ff', dark: '#4c1d95' },
+  'trab-il-sebi':  { label: 'Trabajo IL Sebi',  color: '#EF4444', bg: '#fef2f2', dark: '#7f1d1d' },
+  'trab-arg-sebi': { label: 'Trabajo ARG Sebi', color: '#0D9488', bg: '#f0fdfa', dark: '#134e4a' },
+  'ninos':         { label: 'Preparación niños', color: '#EC4899', bg: '#fdf2f8', dark: '#831843' },
+};
+
+const MONTHS = {
+  mayo:       { label: 'Mayo 2026',       milestone: 'Arrancar',
+    tasks: [
+      { id: 'm01', text: 'Hablar con padres de Ophir',                           cat: 'casa-il' },
+      { id: 'm02', text: 'Chequear fechas de pasaportes y teudat zehut',         cat: 'buro-il' },
+      { id: 'm03', text: 'Decidir cuándo renuncia Sebi',                         cat: 'trab-il-sebi' },
+      { id: 'm04', text: 'Gan Lavi: ver opciones en Buenos Aires',               cat: 'buro-arg' },
+      { id: 'n00', text: 'Trempist',                                              cat: 'ninos' },
+    ]},
+  junio:      { label: 'Junio 2026',      milestone: 'Trámites + aviso laboral + ventas',
+    tasks: [
+      { id: 'j01', text: 'Hablar con Liat y Yael (dueñas del depto)',            cat: 'casa-il' },
+      { id: 'j02', text: 'Sacar fotos de todo lo que queremos vender',           cat: 'casa-il' },
+      { id: 'j03', text: 'Decidir precios y fechas de venta',                    cat: 'casa-il' },
+      { id: 'j04', text: 'Research Bituaj Leumi',                                cat: 'buro-il' },
+      { id: 'j05', text: 'Research impuestos',                                   cat: 'buro-il' },
+      { id: 'j06', text: 'Multas Givatayim',                                     cat: 'buro-il' },
+      { id: 'j07', text: 'Multas Korkinet',                                      cat: 'buro-il' },
+      { id: 'j08', text: 'Memir del Celcom',                                     cat: 'buro-il' },
+      { id: 'j09', text: 'Apostillar: Tehudot Leida + Toar + ver qué más',      cat: 'buro-il' },
+      { id: 'j10', text: 'Ciudadanía Argentina para los niños',                  cat: 'buro-il' },
+      { id: 'j11', text: 'Visa Ophir',                                           cat: 'buro-il' },
+      { id: 'j12', text: 'Ciudadanía italiana para los niños',                   cat: 'buro-il' },
+      { id: 'j13', text: 'Decidir fecha y comprar pasajes',                      cat: 'mudanza' },
+      { id: 'j14', text: 'Averiguar máximo de valijas y cómo llevarlas',         cat: 'mudanza' },
+      { id: 'j15', text: 'Decidir cuánto efectivo llevamos',                     cat: 'dinero' },
+      { id: 'j16', text: 'Comprar dólares',                                      cat: 'dinero' },
+      { id: 'j17', text: 'Decidir cómo invertir nuestro dinero',                 cat: 'dinero' },
+      { id: 'j18', text: 'Gan Lavi: hablar con los ganim',                       cat: 'buro-arg' },
+      { id: 'j19', text: 'Gan Lavi: anotarlo',                                   cat: 'buro-arg' },
+      { id: 'j20', text: 'Gan Lavi: hablar con madres',                          cat: 'buro-arg' },
+      { id: 'j21', text: 'Renunciar — Ophir',                                    cat: 'trab-il-ophir' },
+      { id: 'j22', text: 'Derechos por renunciar — Ophir',                       cat: 'trab-il-ophir' },
+      { id: 'j23', text: 'Keren Ishtalmut — Ophir',                              cat: 'trab-il-ophir' },
+      { id: 'j24', text: 'Renunciar — Sebi',                                     cat: 'trab-il-sebi' },
+      { id: 'n01', text: 'Ir a Bugaboo a cambiar el cochecito',                  cat: 'ninos' },
+    ]},
+  julio:      { label: 'Julio 2026',      milestone: 'Publicar ventas + documentos + cerrar rol ARG',
+    tasks: [
+      { id: 'u01', text: 'Publicar cosas a vender (desde 1/7)',                  cat: 'casa-il', flag: true },
+      { id: 'u02', text: 'Tirar cosas que no son relevantes',                    cat: 'casa-il' },
+      { id: 'u03', text: 'Regalar cosas',                                        cat: 'casa-il' },
+      { id: 'u04', text: 'Research obra social Israel',                          cat: 'buro-il' },
+      { id: 'u05', text: 'Gan Lavi (actual): gestionar cierre o transición',     cat: 'buro-il' },
+      { id: 'u06', text: 'Conseguir valijas',                                    cat: 'mudanza' },
+      { id: 'u07', text: 'Papeles Argentina',                                    cat: 'buro-arg' },
+      { id: 'u08', text: 'Arreglar el auto',                                     cat: 'auto' },
+      { id: 'u09', text: 'Entender si el auto es nuestro o de los padres',       cat: 'auto' },
+      { id: 'u10', text: 'Derechos por renunciar — Sebi',                        cat: 'trab-il-sebi' },
+      { id: 'u11', text: 'Decidir cuándo empieza Sebi en Acquatrade',            cat: 'trab-arg-sebi' },
+      { id: 'u12', text: 'Cerrar rol en Acquatrade',                             cat: 'trab-arg-sebi' },
+      { id: 'u13', text: 'Cerrar números / compensación Acquatrade',             cat: 'trab-arg-sebi' },
+      { id: 'n02', text: 'Cuento para Lavi',                                     cat: 'ninos' },
+      { id: 'n03', text: 'Comprar Kito',                                         cat: 'ninos' },
+      { id: 'n04', text: 'Minsa',                                                cat: 'ninos' },
+    ]},
+  agosto:     { label: 'Agosto 2026',     milestone: '14/8: devolvemos el depto a las dueñas',
+    tasks: [
+      { id: 'a01', text: 'Coordinar entregas de lo vendido',                     cat: 'casa-il' },
+      { id: 'a02', text: 'Coordinar entregas de lo regalado',                    cat: 'casa-il' },
+      { id: 'a03', text: 'Limpiar el depto',                                     cat: 'casa-il' },
+      { id: 'a04', text: 'Pintar',                                               cat: 'casa-il' },
+      { id: 'a05', text: 'Cerrar Arnona',                                        cat: 'casa-il' },
+      { id: 'a06', text: 'Cerrar Agua',                                          cat: 'casa-il' },
+      { id: 'a07', text: 'Cerrar Electricidad',                                  cat: 'casa-il' },
+      { id: 'a08', text: 'Cerrar Internet',                                      cat: 'casa-il' },
+      { id: 'a09', text: 'Cerrar Gas',                                           cat: 'casa-il' },
+      { id: 'a10', text: 'Cerrar Vaad Bait',                                     cat: 'casa-il' },
+      { id: 'a11', text: 'Cancelar pago mensual de alquiler',                    cat: 'casa-il', flag: true },
+      { id: 'a12', text: 'Cambiar dirección en Misrad Hapnim',                   cat: 'buro-il' },
+      { id: 'a13', text: 'Cancelar tarjetas que no son del banco',               cat: 'buro-il' },
+      { id: 'a14', text: 'Usar giftcards',                                       cat: 'buro-il' },
+      { id: 'a15', text: 'Jubilación',                                           cat: 'buro-il' },
+      { id: 'a16', text: 'Averiguar sillitas para el auto en Argentina',         cat: 'mudanza' },
+      { id: 'a17', text: 'Fundas para el cochecito y las sillitas',              cat: 'mudanza' },
+      { id: 'a18', text: 'Entender cómo funciona tener cuenta bancaria abierta', cat: 'dinero' },
+      { id: 'a19', text: 'Decidir cuánto efectivo dejamos en la cuenta',         cat: 'dinero' },
+      { id: 'n05', text: 'Album de fotos para Lavi',                             cat: 'ninos' },
+    ]},
+  septiembre: { label: 'Septiembre 2026', milestone: 'Cierre Israel + logística llegada',
+    tasks: [
+      { id: 's01', text: 'Teléfonos',                                            cat: 'buro-il' },
+      { id: 's02', text: 'Seguro médico',                                        cat: 'buro-il' },
+      { id: 's03', text: 'Coordinar llegada al aeropuerto',                      cat: 'mudanza' },
+      { id: 's04', text: 'Coordinar llegada a Argentina',                        cat: 'mudanza' },
+      { id: 's05', text: 'Cancelar seguro del auto',                             cat: 'auto' },
+      { id: 's06', text: 'Vender el auto',                                       cat: 'auto' },
+      { id: 's07', text: 'Abrir cuenta de banco en Argentina',                   cat: 'buro-arg' },
+      { id: 's08', text: 'Conseguir departamento en Buenos Aires',               cat: 'buro-arg' },
+      { id: 's09', text: 'Muebles para el depto',                                cat: 'buro-arg' },
+      { id: 'n06', text: 'Actividades y juegos para el vuelo',                   cat: 'ninos' },
+    ]},
+  octubre:    { label: 'Octubre 2026',    milestone: 'Llegamos',
+    tasks: [
+      { id: 'o01', text: 'Auto en Argentina',      cat: 'buro-arg' },
+      { id: 'o02', text: 'Obra Social en Argentina', cat: 'buro-arg' },
+      { id: 'o03', text: 'Doctor para los niños en Buenos Aires', cat: 'buro-arg' },
+    ]},
+};
+
+// ── CONFIG ─────────────────────────────────────────────────────
+const DB_URL = 'https://mudanza-bsas-default-rtdb.firebaseio.com/state.json';
+
+// ── STATE ──────────────────────────────────────────────────────
+const MONTH_ORDER = ['mayo','junio','julio','agosto','septiembre','octubre'];
+const NOW_MONTH = (() => {
+  const map = {4:'mayo',5:'junio',6:'julio',7:'agosto',8:'septiembre',9:'octubre'};
+  return map[new Date().getMonth()] || 'mayo';
+})();
+let currentMonth = NOW_MONTH, currentCat = null, currentOwner = null;
+let checked = {}, owners = {}, deadlines = {}, notes = {}, custom = [];
+let syncTimer = null;
+
+// ── PERSIST ────────────────────────────────────────────────────
+function loadLocal() {
+  try { checked   = JSON.parse(localStorage.getItem('mb2-checked')   || '{}'); } catch(e){}
+  try { owners    = JSON.parse(localStorage.getItem('mb2-owners')    || '{}'); } catch(e){}
+  try { deadlines = JSON.parse(localStorage.getItem('mb2-deadlines') || '{}'); } catch(e){}
+  try { notes     = JSON.parse(localStorage.getItem('mb2-notes')     || '{}'); } catch(e){}
+  try { custom    = JSON.parse(localStorage.getItem('mb2-custom')    || '[]'); } catch(e){}
+}
+function saveLocal() {
+  localStorage.setItem('mb2-checked',   JSON.stringify(checked));
+  localStorage.setItem('mb2-owners',    JSON.stringify(owners));
+  localStorage.setItem('mb2-deadlines', JSON.stringify(deadlines));
+  localStorage.setItem('mb2-notes',     JSON.stringify(notes));
+  localStorage.setItem('mb2-custom',    JSON.stringify(custom));
+}
+
+// ── CLOUD SYNC ─────────────────────────────────────────────────
+function setSyncStatus(s) {
+  const el = document.getElementById('sync-status');
+  if (!el) return;
+  const map = { syncing: ['⟳ Sincronizando…','#777'], ok: ['✓ Sincronizado','#22c55e'], error: ['⚠ Sin conexión','#f97316'] };
+  const [txt, col] = map[s] || map.ok;
+  el.textContent = txt; el.style.color = col;
+}
+async function loadFromCloud() {
+  try {
+    setSyncStatus('syncing');
+    const res = await fetch(DB_URL);
+    if (!res.ok) throw new Error();
+    const data = await res.json();
+    if (data && typeof data === 'object') {
+      checked   = data.checked   || {};
+      owners    = data.owners    || {};
+      deadlines = data.deadlines || {};
+      notes     = data.notes     || {};
+      custom    = data.custom    || [];
+      saveLocal(); render();
+    }
+    setSyncStatus('ok');
+  } catch(e) { setSyncStatus('error'); }
+}
+async function saveToCloud() {
+  try {
+    setSyncStatus('syncing');
+    await fetch(DB_URL, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ checked, owners, deadlines, notes, custom })
+    });
+    setSyncStatus('ok');
+  } catch(e) { setSyncStatus('error'); }
+}
+function save() {
+  saveLocal();
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(saveToCloud, 600);
+}
+
+function copyShareUrl() {
+  const url = window.location.href;
+  navigator.clipboard.writeText(url).then(() => {
+    const btn = document.getElementById('share-btn');
+    btn.textContent = '✓ Copiado!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '🔗 Copiar link'; btn.classList.remove('copied'); }, 2500);
+  }).catch(() => { prompt('Copiá este link:', url); });
+}
+
+// ── TASK ACTIONS ───────────────────────────────────────────────
+function toggleTask(id)      { checked[id] = !checked[id]; save(); render(); }
+function setOwner(id, v, el) { owners[id] = v; save(); if(el) el.classList.toggle('empty', !v); }
+function setDeadline(id, v)  { deadlines[id] = v; save(); }
+function toggleNote(id) {
+  const nr = document.getElementById('note-row-' + id);
+  const tr = document.getElementById('row-' + id);
+  if (!nr) return;
+  const showing = nr.style.display === 'block';
+  nr.style.display = showing ? 'none' : 'block';
+  if (showing) tr.classList.add('solo'); else tr.classList.remove('solo');
+  if (!showing) nr.querySelector('textarea').focus();
+}
+function setNote(id, v) {
+  notes[id] = v.trim(); save();
+  const btn = document.querySelector('#row-' + id + ' .note-btn');
+  if (btn) { notes[id] ? btn.classList.add('has-note') : btn.classList.remove('has-note'); }
+}
+function deleteCustomTask(id) {
+  if (!confirm('¿Eliminar este task?')) return;
+  custom = custom.filter(t => t.id !== id);
+  delete checked[id]; delete owners[id]; delete deadlines[id]; delete notes[id];
+  save(); render();
+}
+
+// ── ADD TASK MODAL ─────────────────────────────────────────────
+function openAddTask(defaultMonth) {
+  if (document.getElementById('add-modal')) return;
+  const catOpts = Object.entries(CAT).map(([k,v]) =>
+    `<option value="${k}">${v.label}</option>`).join('');
+  const monthOpts = MONTH_ORDER.map(m =>
+    `<option value="${m}"${m===defaultMonth?' selected':''}>${MONTHS[m].label}</option>`).join('');
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'add-modal';
+  overlay.onclick = e => { if(e.target === overlay) closeAddTask(); };
+  overlay.innerHTML = `
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="modal-drag"></div>
+      <div class="modal-title">Agregar task</div>
+      <div class="modal-field">
+        <label class="modal-label">Nombre</label>
+        <input id="tf-name" class="modal-input" placeholder="¿Qué hay que hacer?" autocomplete="off"
+          onkeydown="if(event.key==='Enter')submitAddTask()">
+      </div>
+      <div class="modal-field">
+        <label class="modal-label">Categoría</label>
+        <select id="tf-cat" class="modal-select-full">${catOpts}</select>
+      </div>
+      <div class="modal-row">
+        <div class="modal-field">
+          <label class="modal-label">Mes</label>
+          <select id="tf-month" class="modal-select-full">${monthOpts}</select>
+        </div>
+        <div class="modal-field">
+          <label class="modal-label">Día</label>
+          <input id="tf-day" class="modal-input" placeholder="ej. 15/6">
+        </div>
+      </div>
+      <div class="modal-field">
+        <label class="modal-label">Owner</label>
+        <select id="tf-owner" class="modal-select-full">
+          <option value="">Sin asignar</option>
+          <option value="Sebi">Sebi</option>
+          <option value="Ophir">Ophir</option>
+          <option value="Los dos">Los dos</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeAddTask()">Cancelar</button>
+        <button class="btn-add" onclick="submitAddTask()">Agregar task</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  setTimeout(() => document.getElementById('tf-name').focus(), 80);
+}
+function closeAddTask() {
+  const el = document.getElementById('add-modal');
+  if (el) el.remove();
+}
+function submitAddTask() {
+  const name  = document.getElementById('tf-name').value.trim();
+  const cat   = document.getElementById('tf-cat').value;
+  const month = document.getElementById('tf-month').value;
+  const day   = document.getElementById('tf-day').value.trim();
+  const owner = document.getElementById('tf-owner').value;
+  if (!name) { document.getElementById('tf-name').focus(); return; }
+  const id = 'c' + Date.now();
+  custom.push({ id, month, text: name, cat });
+  if (owner) owners[id] = owner;
+  if (day)   deadlines[id] = day;
+  save();
+  closeAddTask();
+  currentMonth = month;
+  currentCat = null;
+  render();
+}
+
+// ── NAV ────────────────────────────────────────────────────────
+function showMonth(m) {
+  currentMonth = m; currentCat = null;
+  document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+  render();
+}
+function filterCat(cat) {
+  currentCat = currentCat === cat ? null : cat;
+  document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+  if (currentCat) document.getElementById('pill-' + currentCat)?.classList.add('active');
+  render();
+}
+function filterOwner(owner) {
+  currentOwner = owner;
+  document.querySelectorAll('.owner-btn').forEach(b => b.classList.remove('active'));
+  const id = owner === 'Sebi' ? 'ob-sebi' : owner === 'Ophir' ? 'ob-ophir' : 'ob-all';
+  document.getElementById(id)?.classList.add('active');
+  render();
+}
+
+// ── HELPERS ────────────────────────────────────────────────────
+function parseDl(dl) {
+  if (!dl) return 999;
+  const n = parseInt(String(dl).replace(/[^\d]/g, '').substring(0, 2));
+  return isNaN(n) ? 999 : n;
+}
+function getMonthTasks(mk) {
+  const all = [...MONTHS[mk].tasks, ...custom.filter(t => t.month === mk)];
+  return all.sort((a, b) => parseDl(deadlines[a.id]) - parseDl(deadlines[b.id]));
+}
+function applyOwnerFilter(tasks) {
+  if (!currentOwner) return tasks;
+  return tasks.filter(t => owners[t.id] === currentOwner);
+}
+
+function badge(cat) {
+  const c = CAT[cat];
+  return `<span class="cat-badge" onclick="event.stopPropagation();filterCat('${cat}')" style="background:${c.bg};color:${c.dark}">${c.label}</span>`;
+}
+
+const NOTE_ICON = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 1.5h8a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-.5.5H6.5L4 11V8.5H2a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z"/></svg>`;
+
+function taskRow(t) {
+  const done    = !!checked[t.id];
+  const ow      = owners[t.id] || '';
+  const dl      = (deadlines[t.id] || '').replace(/"/g,'&quot;');
+  const note    = (notes[t.id]     || '').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const hasNote = !!(notes[t.id] && notes[t.id].trim());
+  const isCustom = t.id.startsWith('c');
+  const flagHtml = t.flag ? `<span style="font-size:10px;color:#ef4444;font-weight:700;margin-right:3px">!</span>` : '';
+  const owOpts  = ['Sebi','Ophir','Los dos'].map(o =>
+    `<option value="${o}"${ow===o?' selected':''}>${o}</option>`).join('');
+  const delBtn  = isCustom
+    ? `<button class="del-btn" onclick="event.stopPropagation();deleteCustomTask('${t.id}')" title="Eliminar">×</button>`
+    : '';
+  return `<div class="task-wrap" id="wrap-${t.id}">
+    <div class="task-row${done?' done':''}${hasNote?'':' solo'}" id="row-${t.id}">
+      <div class="task-main">
+        <div class="chk" onclick="toggleTask('${t.id}')"></div>
+        <div class="task-text" onclick="toggleTask('${t.id}')">${flagHtml}${t.text}</div>
+        ${delBtn}
+        <button class="note-btn${hasNote?' has-note':''}" onclick="event.stopPropagation();toggleNote('${t.id}')" title="Nota">${NOTE_ICON}</button>
+      </div>
+      <div class="task-meta" onclick="event.stopPropagation()">
+        <select class="meta-select${ow?'':' empty'}" onchange="setOwner('${t.id}',this.value,this)">
+          <option value="">Quién</option>${owOpts}
+        </select>
+        <span class="meta-sep">·</span>
+        <input class="meta-input" placeholder="Cuándo" value="${dl}"
+          onchange="setDeadline('${t.id}',this.value)" onblur="setDeadline('${t.id}',this.value)">
+        ${badge(t.cat)}
+      </div>
+    </div>
+    <div class="note-row" id="note-row-${t.id}"${hasNote?' style="display:block"':''}>
+      <textarea placeholder="Agregar nota..." onchange="setNote('${t.id}',this.value)" onblur="setNote('${t.id}',this.value)">${note}</textarea>
+    </div>
+  </div>`;
+}
+
+function addTaskBtn(month) {
+  return `<button class="add-task-btn" onclick="openAddTask('${month}')">
+    <span class="plus-icon">+</span>Agregar task
+  </button>`;
+}
+
+// ── COUNTERS ───────────────────────────────────────────────────
+function updateCounters() {
+  let total = 0, done = 0;
+  const catPending = {};
+  const nowIdx = MONTH_ORDER.indexOf(NOW_MONTH);
+  MONTH_ORDER.forEach(mk => {
+    const tasks = getMonthTasks(mk);
+    let mDone = 0;
+    tasks.forEach(t => {
+      total++;
+      if (checked[t.id]) { done++; mDone++; } else catPending[t.cat] = (catPending[t.cat]||0)+1;
+    });
+    const el = document.getElementById('tc-' + mk);
+    if (el) {
+      const remaining = tasks.length - mDone;
+      const mIdx = MONTH_ORDER.indexOf(mk);
+      el.className = 'tc';
+      if (remaining === 0) { el.textContent = '✓'; el.classList.add('complete'); }
+      else if (mIdx < nowIdx) { el.textContent = remaining + ' !'; el.classList.add('overdue'); }
+      else { el.textContent = String(remaining); }
+    }
+  });
+  document.getElementById('done-count').textContent  = done;
+  document.getElementById('total-count').textContent = total;
+  Object.keys(CAT).forEach(c => {
+    const el = document.getElementById('cnt-' + c);
+    if (el) el.textContent = catPending[c] ? ` (${catPending[c]})` : '';
+  });
+}
+
+// ── RENDER ─────────────────────────────────────────────────────
+function render() {
+  document.querySelectorAll('.month-tab').forEach(t => t.classList.remove('active'));
+  if (!currentCat) document.getElementById('tab-' + currentMonth)?.classList.add('active');
+  const content = document.getElementById('content');
+
+  if (currentCat) {
+    const c = CAT[currentCat];
+    let html = `<div class="cat-view-hdr">
+      <div class="cat-view-dot" style="background:${c.color}"></div>
+      <div class="cat-view-title">${c.label}</div>
+      <button class="back-btn" onclick="filterCat('${currentCat}')">✕ Cerrar</button>
+    </div>`;
+    let any = false;
+    MONTH_ORDER.forEach(mk => {
+      const tasks = applyOwnerFilter(getMonthTasks(mk).filter(t => t.cat === currentCat));
+      if (!tasks.length) return;
+      any = true;
+      html += `<div class="grp"><div class="grp-label">${MONTHS[mk].label}</div>${tasks.map(taskRow).join('')}</div>`;
+    });
+    if (!any) html += `<div class="empty-state">No hay tasks${currentOwner ? ' asignados a ' + currentOwner : ''} en esta categoría.</div>`;
+    content.innerHTML = html;
+  } else {
+    const mv      = MONTHS[currentMonth];
+    const allTasks = getMonthTasks(currentMonth);
+    const visible  = applyOwnerFilter(allTasks);
+    const done     = allTasks.filter(t => checked[t.id]).length;
+    const pct      = allTasks.length ? Math.round(done / allTasks.length * 100) : 0;
+    const emptyMsg = currentOwner
+      ? `<div class="empty-state">No hay tasks asignados a ${currentOwner} este mes.</div>`
+      : '';
+    content.innerHTML = `
+      <div class="month-header">
+        <div class="month-title">${mv.label}</div>
+        <div class="month-milestone">${mv.milestone}</div>
+      </div>
+      <div class="prog-wrap"><div class="prog-fill" style="width:${pct}%"></div></div>
+      <div class="prog-row">
+        <span class="prog-text">${done} de ${allTasks.length} completados</span>
+        <button class="add-top-btn" onclick="openAddTask('${currentMonth}')">+ Agregar</button>
+      </div>
+      ${visible.length ? visible.map(taskRow).join('') : emptyMsg}`;
+  }
+  updateCounters();
+}
+
+// ── BOOT ───────────────────────────────────────────────────────
+loadLocal(); render();
+loadFromCloud();
+setInterval(loadFromCloud, 20000);
+</script>
+</body>
+</html>
