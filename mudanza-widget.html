@@ -102,6 +102,9 @@
   .del-btn { width: 20px; height: 20px; border-radius: 4px; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #ddd; flex-shrink: 0; font-size: 14px; padding: 0; margin-top: 2px; line-height: 1; transition: color 0.12s; }
   .del-btn:hover { color: #ef4444; }
 
+  .edit-btn { width: 24px; height: 24px; border-radius: 5px; border: 1.5px solid #e8e8e8; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #ccc; flex-shrink: 0; transition: all 0.12s; padding: 0; margin-top: 1px; }
+  .edit-btn:hover { border-color: #0EA5E9; color: #0EA5E9; background: #f0f9ff; }
+
   .meta-select {
     font-size: 11px; color: #888; border: 1px solid transparent; border-radius: 5px;
     padding: 3px 18px 3px 6px; background: transparent;
@@ -350,7 +353,7 @@ const NOW_MONTH = (() => {
   return map[new Date().getMonth()] || 'mayo';
 })();
 let currentMonth = NOW_MONTH, currentCat = null, currentOwner = null;
-let checked = {}, owners = {}, deadlines = {}, notes = {}, custom = [];
+let checked = {}, owners = {}, deadlines = {}, notes = {}, custom = [], edits = {};
 let syncTimer = null;
 
 // ── PERSIST ────────────────────────────────────────────────────
@@ -360,6 +363,7 @@ function loadLocal() {
   try { deadlines = JSON.parse(localStorage.getItem('mb2-deadlines') || '{}'); } catch(e){}
   try { notes     = JSON.parse(localStorage.getItem('mb2-notes')     || '{}'); } catch(e){}
   try { custom    = JSON.parse(localStorage.getItem('mb2-custom')    || '[]'); } catch(e){}
+  try { edits     = JSON.parse(localStorage.getItem('mb2-edits')     || '{}'); } catch(e){}
 }
 function saveLocal() {
   localStorage.setItem('mb2-checked',   JSON.stringify(checked));
@@ -367,6 +371,7 @@ function saveLocal() {
   localStorage.setItem('mb2-deadlines', JSON.stringify(deadlines));
   localStorage.setItem('mb2-notes',     JSON.stringify(notes));
   localStorage.setItem('mb2-custom',    JSON.stringify(custom));
+  localStorage.setItem('mb2-edits',     JSON.stringify(edits));
 }
 
 // ── CLOUD SYNC ─────────────────────────────────────────────────
@@ -389,6 +394,7 @@ async function loadFromCloud() {
       deadlines = data.deadlines || {};
       notes     = data.notes     || {};
       custom    = data.custom    || [];
+      edits     = data.edits     || {};
       saveLocal(); render();
     }
     setSyncStatus('ok');
@@ -400,7 +406,7 @@ async function saveToCloud() {
     await fetch(DB_URL, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ checked, owners, deadlines, notes, custom })
+      body: JSON.stringify({ checked, owners, deadlines, notes, custom, edits })
     });
     setSyncStatus('ok');
   } catch(e) { setSyncStatus('error'); }
@@ -446,13 +452,44 @@ function deleteCustomTask(id) {
   save(); render();
 }
 
-// ── ADD TASK MODAL ─────────────────────────────────────────────
-function openAddTask(defaultMonth) {
+// ── ADD / EDIT TASK MODAL ──────────────────────────────────────
+let editingId = null;
+
+// Busca una task por id (custom o base) y devuelve una copia con su mes.
+function findTask(id) {
+  const c = custom.find(t => t.id === id);
+  if (c) return { ...c };
+  for (const mk of MONTH_ORDER) {
+    const b = MONTHS[mk].tasks.find(t => t.id === id);
+    if (b) return { ...b, month: mk };
+  }
+  return null;
+}
+
+function openAddTask(defaultMonth) { openTaskModal(null, defaultMonth); }
+function openEditTask(id) {
+  const t = findTask(id);
+  if (!t) return;
+  openTaskModal(id, taskMonth(t));
+}
+
+function openTaskModal(id, defaultMonth) {
   if (document.getElementById('add-modal')) return;
+  editingId = id;
+  const isEdit = !!id;
+  let cur = { text: '', cat: Object.keys(CAT)[0], month: defaultMonth, day: '', owner: '' };
+  if (isEdit) {
+    const t = findTask(id);
+    const r = resolvedTask(t);
+    cur = { text: r.text, cat: r.cat, month: taskMonth(t), day: deadlines[id] || '', owner: owners[id] || '' };
+  }
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const catOpts = Object.entries(CAT).map(([k,v]) =>
-    `<option value="${k}">${v.label}</option>`).join('');
+    `<option value="${k}"${k===cur.cat?' selected':''}>${v.label}</option>`).join('');
   const monthOpts = MONTH_ORDER.map(m =>
-    `<option value="${m}"${m===defaultMonth?' selected':''}>${MONTHS[m].label}</option>`).join('');
+    `<option value="${m}"${m===cur.month?' selected':''}>${MONTHS[m].label}</option>`).join('');
+  const ownerOpts = ['','Sebi','Ophir','Los dos'].map(o =>
+    `<option value="${o}"${o===cur.owner?' selected':''}>${o || 'Sin asignar'}</option>`).join('');
   const overlay = document.createElement('div');
   overlay.className = 'modal-overlay';
   overlay.id = 'add-modal';
@@ -460,11 +497,11 @@ function openAddTask(defaultMonth) {
   overlay.innerHTML = `
     <div class="modal-sheet" onclick="event.stopPropagation()">
       <div class="modal-drag"></div>
-      <div class="modal-title">Agregar task</div>
+      <div class="modal-title">${isEdit ? 'Editar task' : 'Agregar task'}</div>
       <div class="modal-field">
         <label class="modal-label">Nombre</label>
         <input id="tf-name" class="modal-input" placeholder="¿Qué hay que hacer?" autocomplete="off"
-          onkeydown="if(event.key==='Enter')submitAddTask()">
+          value="${esc(cur.text)}" onkeydown="if(event.key==='Enter')submitTaskModal()">
       </div>
       <div class="modal-field">
         <label class="modal-label">Categoría</label>
@@ -477,41 +514,54 @@ function openAddTask(defaultMonth) {
         </div>
         <div class="modal-field">
           <label class="modal-label">Día</label>
-          <input id="tf-day" class="modal-input" placeholder="ej. 15/6">
+          <input id="tf-day" class="modal-input" placeholder="ej. 15/6" value="${esc(cur.day)}">
         </div>
       </div>
       <div class="modal-field">
         <label class="modal-label">Owner</label>
-        <select id="tf-owner" class="modal-select-full">
-          <option value="">Sin asignar</option>
-          <option value="Sebi">Sebi</option>
-          <option value="Ophir">Ophir</option>
-          <option value="Los dos">Los dos</option>
-        </select>
+        <select id="tf-owner" class="modal-select-full">${ownerOpts}</select>
       </div>
       <div class="modal-actions">
         <button class="btn-cancel" onclick="closeAddTask()">Cancelar</button>
-        <button class="btn-add" onclick="submitAddTask()">Agregar task</button>
+        <button class="btn-add" onclick="submitTaskModal()">${isEdit ? 'Guardar cambios' : 'Agregar task'}</button>
       </div>
     </div>`;
   document.body.appendChild(overlay);
   setTimeout(() => document.getElementById('tf-name').focus(), 80);
 }
+
 function closeAddTask() {
+  editingId = null;
   const el = document.getElementById('add-modal');
   if (el) el.remove();
 }
-function submitAddTask() {
+
+function submitTaskModal() {
   const name  = document.getElementById('tf-name').value.trim();
   const cat   = document.getElementById('tf-cat').value;
   const month = document.getElementById('tf-month').value;
   const day   = document.getElementById('tf-day').value.trim();
   const owner = document.getElementById('tf-owner').value;
   if (!name) { document.getElementById('tf-name').focus(); return; }
-  const id = 'c' + Date.now();
-  custom.push({ id, month, text: name, cat });
-  if (owner) owners[id] = owner;
-  if (day)   deadlines[id] = day;
+
+  if (editingId) {
+    const id = editingId;
+    if (id.startsWith('c')) {
+      // Task custom: editar directo en el array.
+      const t = custom.find(x => x.id === id);
+      if (t) { t.text = name; t.cat = cat; t.month = month; }
+    } else {
+      // Task base: guardar override.
+      edits[id] = { text: name, cat, month };
+    }
+    if (owner) owners[id] = owner; else delete owners[id];
+    if (day)   deadlines[id] = day; else delete deadlines[id];
+  } else {
+    const id = 'c' + Date.now();
+    custom.push({ id, month, text: name, cat });
+    if (owner) owners[id] = owner;
+    if (day)   deadlines[id] = day;
+  }
   save();
   closeAddTask();
   currentMonth = month;
@@ -545,9 +595,30 @@ function parseDl(dl) {
   const n = parseInt(String(dl).replace(/[^\d]/g, '').substring(0, 2));
   return isNaN(n) ? 999 : n;
 }
+// Mes "de origen" de cada task base (hardcodeado en MONTHS)
+const BASE_MONTH = {};
+MONTH_ORDER.forEach(mk => MONTHS[mk].tasks.forEach(t => { BASE_MONTH[t.id] = mk; }));
+
+// Mes efectivo: override de edits > month propio (custom) > mes base
+function taskMonth(t) {
+  const e = edits[t.id];
+  if (e && e.month) return e.month;
+  return t.month || BASE_MONTH[t.id];
+}
+// Aplica overrides de texto/categoría a una task base
+function resolvedTask(t) {
+  const e = edits[t.id];
+  if (!e) return t;
+  return { ...t, text: e.text != null ? e.text : t.text, cat: e.cat != null ? e.cat : t.cat };
+}
+function allTasksFlat() {
+  return [...MONTH_ORDER.flatMap(mk => MONTHS[mk].tasks), ...custom];
+}
 function getMonthTasks(mk) {
-  const all = [...MONTHS[mk].tasks, ...custom.filter(t => t.month === mk)];
-  return all.sort((a, b) => parseDl(deadlines[a.id]) - parseDl(deadlines[b.id]));
+  return allTasksFlat()
+    .filter(t => taskMonth(t) === mk)
+    .map(resolvedTask)
+    .sort((a, b) => parseDl(deadlines[a.id]) - parseDl(deadlines[b.id]));
 }
 function applyOwnerFilter(tasks) {
   if (!currentOwner) return tasks;
@@ -560,6 +631,7 @@ function badge(cat) {
 }
 
 const NOTE_ICON = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 1.5h8a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-.5.5H6.5L4 11V8.5H2a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z"/></svg>`;
+const EDIT_ICON = `<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.3 1.6l2.1 2.1L4 10.1l-2.6.5.5-2.6z"/><path d="M7.4 2.5l2.1 2.1"/></svg>`;
 
 function taskRow(t) {
   const done    = !!checked[t.id];
@@ -580,6 +652,7 @@ function taskRow(t) {
         <div class="chk" onclick="toggleTask('${t.id}')"></div>
         <div class="task-text" onclick="toggleTask('${t.id}')">${flagHtml}${t.text}</div>
         ${delBtn}
+        <button class="edit-btn" onclick="event.stopPropagation();openEditTask('${t.id}')" title="Editar">${EDIT_ICON}</button>
         <button class="note-btn${hasNote?' has-note':''}" onclick="event.stopPropagation();toggleNote('${t.id}')" title="Nota">${NOTE_ICON}</button>
       </div>
       <div class="task-meta" onclick="event.stopPropagation()">
